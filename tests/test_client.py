@@ -412,3 +412,13 @@ async def test_send_timeout_on_live_link_is_kept(client):
         await client.send(b"\x01\x02")
 
     assert client._connectionState == ConnectionState.AUTHENTICATED
+
+
+async def test_notifications_update_last_activity(client):
+    assert client.lastActivity is None
+    client._callbackQueue = asyncio.Queue()
+
+    with patch("CasambiBt._client.time.monotonic", return_value=42.0):
+        client._queueCallback(MagicMock(), b"\x01")
+
+    assert client.lastActivity == 42.0

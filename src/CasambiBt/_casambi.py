@@ -112,6 +112,18 @@ class Casambi:
         return self._casaNetwork.scenes  # type: ignore
 
     @property
+    def lastActivity(self) -> float | None:
+        """Get the `time.monotonic()` of the last data received from the network.
+
+        None if nothing was received on the current connection yet. A link
+        that dropped without a disconnect event can be detected by checking
+        this regularly.
+        """
+        if self._casaClient is None:
+            return None
+        return self._casaClient.lastActivity
+
+    @property
     def connected(self) -> bool:
         """Check whether there is an active connection to the network."""
         return (
@@ -247,11 +259,14 @@ class Casambi:
         """
         return await restoreBackup(self._cache, backup)
 
-    async def reconnect(self, addr_or_device: str | BLEDevice) -> None:
+    async def reconnect(
+        self, addr_or_device: str | BLEDevice, force: bool = False
+    ) -> None:
         """Reestablish the bluetooth connection. Only works after initial connection attempt and before disconnect has been called.
 
         :param addr: The MAC address of the network or a BLEDevice. Use `discover` to find the address of a network.
-        :param password: The password for the network.
+        :param force: Reconnect even if the connection seems to be up, e.g. if
+            no data arrived for a long time (see `lastActivity`).
         :raises ProtocolError: The network did not follow the expected protocol.
         :raises BluetoothError: An error occurred in the bluetooth stack.
         :raises BluetoothDeviceNotFoundError: The bluetooth device belonging to the network can't be found.
@@ -265,7 +280,7 @@ class Casambi:
                     ConnectionState.NONE,
                     "Reconnect only possible after initial connection and before disconnect.",
                 )
-            if self.connected:
+            if self.connected and not force:
                 return
             await self._casaClient.disconnect()
             await self._connectClient(addr_or_device)

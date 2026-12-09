@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 import struct
+import time
 from abc import ABC, abstractmethod
 from binascii import b2a_hex as b2a
 from collections.abc import Callable
@@ -81,6 +82,8 @@ class CasambiClient(ABC):
         self._logger = logging.getLogger(__name__)
         self._switch_decoder = SwitchEventDecoder()
         self._connectionState: ConnectionState = ConnectionState.NONE
+        # time.monotonic() of the last notification received from the network.
+        self.lastActivity: float | None = None
         self._dataCallback = dataCallback
         self._disconnectedCallback = disonnectedCallback
         self._activityLock = asyncio.Lock()
@@ -103,6 +106,7 @@ class CasambiClient(ABC):
         self._checkState(ConnectionState.NONE)
 
         self._logger.info(f"Connection to {self.address}")
+        self.lastActivity = None
 
         # Reset packet counters
         self._outPacketCount = 1
@@ -188,6 +192,7 @@ class CasambiClient(ABC):
     def _queueCallback(
         self, handle: BleakGATTCharacteristic, data: bytes | bytearray
     ) -> None:
+        self.lastActivity = time.monotonic()
         self._callbackQueue.put_nowait((handle, bytes(data)))
 
     async def _processCallbacks(self) -> None:

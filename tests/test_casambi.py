@@ -553,3 +553,30 @@ async def test_set_white_color_balance_unsupported_unit(connected_casambi, mock_
     """setWhiteColorBalance raises ValueError when the unit has no WCB control."""
     with pytest.raises(ValueError):
         await connected_casambi.setWhiteColorBalance(mock_unit, 10)
+
+
+async def test_reconnect_skips_live_connection(connected_casambi):
+    old_client = connected_casambi._casaClient
+    connected_casambi._connectClient = AsyncMock()
+
+    await connected_casambi.reconnect("00:11:22:33:44:55")
+
+    old_client.disconnect.assert_not_awaited()
+    connected_casambi._connectClient.assert_not_awaited()
+
+
+async def test_reconnect_forced_replaces_live_connection(connected_casambi):
+    """A link that only seems to be up can be replaced on request."""
+    old_client = connected_casambi._casaClient
+    connected_casambi._connectClient = AsyncMock()
+
+    await connected_casambi.reconnect("00:11:22:33:44:55", force=True)
+
+    old_client.disconnect.assert_awaited_once()
+    connected_casambi._connectClient.assert_awaited_once_with("00:11:22:33:44:55")
+
+
+def test_last_activity(connected_casambi):
+    assert Casambi().lastActivity is None
+    connected_casambi._casaClient.lastActivity = 12.5
+    assert connected_casambi.lastActivity == 12.5

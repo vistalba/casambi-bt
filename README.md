@@ -54,6 +54,11 @@ needs the cloud.
   rejected password (maintenance, rate limits, no internet) falls back to the
   cache. Unit types are kept beyond their expiry while the cloud is
   unreachable.
+- `lastActivity` is the `time.monotonic()` of the last data received from the
+  network. A link can drop without a disconnect event, e.g. behind a
+  bluetooth proxy. If nothing arrives for a long time,
+  `reconnect(device, force=True)` replaces the connection although it still
+  seems to be up.
 - `AuthenticationError.status_code` and `CloudUnavailableError.status_code`
   tell apart a rejected password from an unavailable cloud.
 
